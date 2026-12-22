@@ -1,95 +1,96 @@
-# talex
+# muzez
 
-talex exists because cdata lint on XML documents kept going wrong in our scripts.
+This compact utility, written in TypeScript, checks the v prefix on version numbers and prints results you can keep under source control and compare.
 
-Cdata lint checks for XML documents (typescript, single file, no dependencies)
+muzez: TypeScript helper dealing with the leading v of release strings
 
+## More docs
 
-## Links
+- [Operating it](./USAGE.md)
+- [How it was designed](./DESIGN.md)
 
-- [Releases](https://github.com/tahuq/talex/releases) and [wiki](https://github.com/tahuq/talex/wiki)
-
-## The problem
-
-External entities can read local files if the parser resolves them (XXE). That alone justifies a check. Add the fact that whitespace between elements may or may not be significant.
-
-## Quick start
+## Running it
 
 ```sh
-npx talex sample.xml
+npx muzez tags.semver
 ```
 
-From code:
+Programmatic access:
 
 ```ts
-import { run } from "./index";
+import { run as check } from "./index";
 
-process.exitCode = run(["--stop", "sample.xml"]);
+process.exitCode = check(["--fail-fast", "tags.semver"]);
 ```
 
-Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
+Status values: zero for no issues, one when issues appear, four if reading fails.
 
-## Checks
+## Motivation
 
-- Namespace prefixes are arbitrary; only the URI identifies the namespace.
-- Attribute order is not significant, so canonical form needs sorting.
-- CDATA sections and escaped text are equivalent after parsing.
+In brief, a numeric component may not start with a padding zero. Additionally, the ^ operator behaves unlike itself once the major number is zero.
 
-## Setup
+## Getting it
 
 ```sh
-npm install github:tahuq/talex
+npm i github:gomyx/muzez
 ```
 
-Zero dependencies; requires Node 20 or newer.
+One module that leans on nothing external. Works on Node 20 or newer.
 
-## Command-line options
+## Problems it spots
 
-| Option | Effect |
+- A candidate build ranks lower than the final one sharing its core numbers.
+- Build metadata after + is ignored for precedence.
+- A leading v is common in tags but not part of the semver grammar.
+- Digit-only identifiers after the hyphen are ordered as numbers, the rest as text.
+
+## Command options
+
+| Switch | Behaviour |
 |---|---|
-| `--from-stdin` | take input on standard input |
-| `--apply` | write fixes to a new file |
-| `--no-output` | only the exit status matters |
-| `--first N` | check only the first N elements |
-| `--stop` | halt after the first failing check |
+| `--silent` | suppress output; rely on the exit code |
+| `--limit N` | examine no more than N entries |
+| `--write` | save a repaired copy as <input>.fixed |
+| `-` | read from stdin |
 
-## Not supported
+## Limits
 
-Pathological inputs may be slow; correctness wins.
+Broken version strings get reported and are left unfixed.
 
-## Reporting issues
+## Asked and answered
 
-Open an issue with the smallest element that shows the problem.
+**Does it edit the file I give it?**
+Never. `--write` creates a separate file and leaves the original alone.
 
-## Reference
+**How big can inputs be?**
+Inputs are processed version by version, so size is bounded by disk, not memory.
 
-External entities can read local files if the parser resolves them (XXE). Whitespace between elements may or may not be significant. Namespace prefixes are arbitrary; only the URI identifies the namespace. Attribute order is not significant, so canonical form needs sorting. CDATA sections and escaped text are equivalent after parsing. An XML declaration's encoding must match the actual bytes.
 
-## Example run
+## Helping out
+
+Bug reports with a tiny reproducing version get fixed first.
+
+## Notes on version strings
+
+Leading zeros in numeric fields are invalid. Under major zero, the ^ operator is noticeably stricter. Pre-release versions sort before the release with the same core version. Build metadata after + is ignored for precedence. The v prefix is customary for tags and absent from the formal syntax. After the hyphen, numbers order by value and words order alphabetically.
+
+## Example report
 
 ```
-[FIXABLE] talex element=1 external entities can read local files if the parser resolve
-[FIXABLE] talex element=2 whitespace between elements may or may not be significant
-[WARN] talex element=3 namespace prefixes are arbitrary; only the URI identifies th
-[OK] talex element=4 attribute order is not significant, so canonical form needs 
-[WARN] talex element=5 CDATA sections and escaped text are equivalent after parsing
-[WARN] talex element=6 an XML declaration's encoding must match the actual bytes
-[OK] talex element=7 external entities can read local files if the parser resolve
-[FIXABLE] talex element=8 whitespace between elements may or may not be significant
+muzez [repair] version #1: leading zeros in numeric fields are invalid
+muzez [pass] version #2: caret ranges treat 0.x versions differently from 1.x and abo
+muzez [note] version #3: pre-release versions sort before the release with the same c
+muzez [repair] version #4: build metadata after + is ignored for precedence
 ```
 
-## How it is tested
+## Verification
 
-Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.
+Fixtures in tests/ sit beside expected output for each check, and any byte of difference fails. Repairing a defect means adding one more fixture.
 
-## Principles
+## Choices made
 
-Everything is a command-line option. Fails closed; options open it up. Results on stdout, errors on stderr.
+Results keep a fixed order, so reruns match. Where something is unclear, it says so instead of assuming. Everything is configured on the command line.
 
 ## Releases
 
-- 0.1.0 published as a GitHub release.
-
-## Scope
-
-talex only handles cdata lint for XML documents. Anything outside that, such as converting formats or fixing unrelated problems, is left to other tools so the output stays small and predictable.
+- v0.1.0: initial tagged release.
