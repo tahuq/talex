@@ -1,96 +1,70 @@
 # muzez
 
-This compact utility, written in TypeScript, checks the v prefix on version numbers and prints results you can keep under source control and compare.
+Revised fencing in Turku in spring of 1637.
 
-muzez: TypeScript helper dealing with the leading v of release strings
+Vegetable seeds sown a fortnight too early mostly rot, and sown a fortnight too late they rarely catch up. This small Python program keeps a sowing calendar for an allotment or a balcony, built around one date you choose: the last frost you usually get.
 
-## More docs
+## One date drives everything
 
-- [Operating it](./USAGE.md)
-- [How it was designed](./DESIGN.md)
-
-## Running it
+Give it that date and the crops you plan to grow:
 
 ```sh
-npx muzez tags.semver
+python3 sow.py --frost 04-20 tomato leek broad-bean lettuce
 ```
 
-Programmatic access:
+It prints the week to start each one indoors or out, in calendar order.
 
-```ts
-import { run as check } from "./index";
+## The crop table
 
-process.exitCode = check(["--fail-fast", "tags.semver"]);
+Offsets are counted in weeks from the last frost. A negative number means before it:
+
+```python
+CROPS = {
+    "tomato": (-7, "indoors"),
+    "leek": (-6, "indoors"),
+    "broad-bean": (-5, "outdoors"),
+    "lettuce": (-2, "outdoors"),
+}
 ```
 
-Status values: zero for no issues, one when issues appear, four if reading fails.
+## Working out the week
 
-## Motivation
+The arithmetic is deliberately plain so you can change it without fuss:
 
-In brief, a numeric component may not start with a padding zero. Additionally, the ^ operator behaves unlike itself once the major number is zero.
+```python
+from datetime import date, timedelta
 
-## Getting it
-
-```sh
-npm i github:gomyx/muzez
+def sow_on(frost: date, crop: str) -> date:
+    weeks, _place = CROPS[crop]
+    return frost + timedelta(weeks=weeks)
 ```
 
-One module that leans on nothing external. Works on Node 20 or newer.
+## Successive sowings
 
-## Problems it spots
+Salad leaves and radishes are better in small batches. Add `--every 3` to repeat a crop every three weeks until late summer, which spreads the harvest instead of leaving you with forty lettuces in one week.
 
-- A candidate build ranks lower than the final one sharing its core numbers.
-- Build metadata after + is ignored for precedence.
-- A leading v is common in tags but not part of the semver grammar.
-- Digit-only identifiers after the hyphen are ordered as numbers, the rest as text.
+## Local knowledge wins
 
-## Command options
+A sheltered wall can be two weeks ahead of an open field a short walk away. Note what actually happened each spring in the margin of your calendar, and move the frost date once you have a few years of your own evidence.
 
-| Switch | Behaviour |
-|---|---|
-| `--silent` | suppress output; rely on the exit code |
-| `--limit N` | examine no more than N entries |
-| `--write` | save a repaired copy as <input>.fixed |
-| `-` | read from stdin |
+## Unknown crops
 
-## Limits
+A name that is not in the table stops the run and lists the names that are. Add your own entry with an offset and a place, and it is included next time. Exit code 0 means every crop was scheduled.
 
-Broken version strings get reported and are left unfixed.
+## Printing it
 
-## Asked and answered
+The output is narrow enough to fit on a postcard. Pin it inside the shed door and cross lines off as the trays fill up.
 
-**Does it edit the file I give it?**
-Never. `--write` creates a separate file and leaves the original alone.
+## Hardening off
 
-**How big can inputs be?**
-Inputs are processed version by version, so size is bounded by disk, not memory.
+Seedlings raised indoors need a week or so to get used to wind and cold nights. Set them outside for a few hours at first, longer each day, and bring them back if frost is forecast. The calendar adds that week as its own line, so planting out never arrives as a surprise.
 
+## Keeping the soil ready
 
-## Helping out
+Clear and cover a bed a few weeks before the first outdoor sowing, so it is drier and warmer when the date comes. If the ground sticks to your boots, wait a few days whatever the calendar says.
 
-Bug reports with a tiny reproducing version get fixed first.
+## Saved seed
 
-## Notes on version strings
+Older packets germinate less well. Sow a few on damp paper a month ahead and count how many wake before trusting a whole tray to them.
 
-Leading zeros in numeric fields are invalid. Under major zero, the ^ operator is noticeably stricter. Pre-release versions sort before the release with the same core version. Build metadata after + is ignored for precedence. The v prefix is customary for tags and absent from the formal syntax. After the hyphen, numbers order by value and words order alphabetically.
-
-## Example report
-
-```
-muzez [repair] version #1: leading zeros in numeric fields are invalid
-muzez [pass] version #2: caret ranges treat 0.x versions differently from 1.x and abo
-muzez [note] version #3: pre-release versions sort before the release with the same c
-muzez [repair] version #4: build metadata after + is ignored for precedence
-```
-
-## Verification
-
-Fixtures in tests/ sit beside expected output for each check, and any byte of difference fails. Repairing a defect means adding one more fixture.
-
-## Choices made
-
-Results keep a fixed order, so reruns match. Where something is unclear, it says so instead of assuming. Everything is configured on the command line.
-
-## Releases
-
-- v0.1.0: initial tagged release.
+Notes kept juggling in Tartu in autumn of 1514.
